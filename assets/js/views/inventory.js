@@ -46,6 +46,12 @@
     });
   }
 
+  function qtyHtml(q) {
+    if (q === '' || q === null || q === undefined) return '<span class="muted">-</span>';
+    if (Number(q) <= 0) return '<span class="badge badge--danger">หมด (0)</span>';
+    return '<b>' + U.esc(U.num(q)) + '</b>';
+  }
+
   function rowHtml(it, idx) {
     var expired = UI.expired(it.expiry);
     return '<tr class="' + (expired ? 'is-expired' : '') + '">' +
@@ -55,6 +61,7 @@
       (it.name !== U.chemText(it.name) ? '<div class="t-detail">' + U.sanitizeChem(it.name) + '</div>' : '') + '</td>' +
       '<td class="tnum">' + U.esc(U.dec(it.size) || '-') + '</td>' +
       '<td>' + U.esc(it.unit || '-') + '</td>' +
+      '<td class="tnum">' + qtyHtml(it.qty) + '</td>' +
       '<td>' + U.esc(it.cabinet || '-') + '</td>' +
       '<td>' + UI.expiryBadge(it.expiry) + '</td>' +
       '<td class="nowrap">' +
@@ -82,7 +89,7 @@
       : (App.user ? 'เริ่มต้นด้วยการเพิ่มรายการแรก' : 'ยังไม่มีรายการในทะเบียน'),
       App.can('inventory.write') ? '<button class="btn btn--primary" data-add>' + U.icon('plus') + 'เพิ่มรายการ</button>' : '');
     return '<div class="tbl-wrap"><table class="tbl"><thead><tr>' +
-      '<th style="width:60px">ลำดับ</th><th>ประเภท</th><th>ชื่ออุปกรณ์ / สารเคมี</th><th>ขนาด</th><th>หน่วย</th><th>ตู้ที่เก็บ</th><th>วันหมดอายุ</th><th style="width:96px"></th>' +
+      '<th style="width:60px">ลำดับ</th><th>ประเภท</th><th>ชื่ออุปกรณ์ / สารเคมี</th><th>ขนาด</th><th>หน่วย</th><th>จำนวน</th><th>ตู้ที่เก็บ</th><th>วันหมดอายุ</th><th style="width:96px"></th>' +
       '</tr></thead><tbody>' + list.map(rowHtml).join('') + '</tbody></table></div>';
   }
 
@@ -120,6 +127,9 @@
         '<select id="inv-unit" name="unit"><option value="">— เลือกหน่วย —</option>' +
         units.map(function (c) { return '<option' + (it.unit === c ? ' selected' : '') + '>' + U.esc(c) + '</option>'; }).join('') +
         '</select><div class="hint">ดึงจากแผ่นงาน admin คอลัมน์ I</div></div>' +
+        '<div class="field"><label class="lbl" for="inv-qty">จำนวน <span class="req">*</span></label>' +
+        '<input id="inv-qty" name="qty" type="number" min="0" step="any" inputmode="decimal" placeholder="เช่น 24" value="' + U.esc(it.qty === undefined || it.qty === null ? '' : it.qty) + '" />' +
+        '<div class="hint">จำนวนคงเหลือในทะเบียน (บันทึกที่คอลัมน์ J)</div></div>' +
         '<div class="field"><label class="lbl" for="inv-cab">ตู้ที่เก็บ</label>' +
         '<input id="inv-cab" name="cabinet" type="text" placeholder="เช่น ตู้ A1 / ชั้น 2" value="' + U.esc(it.cabinet || '') + '" /></div>' +
         '<div class="field"><label class="lbl" for="inv-exp">วันหมดอายุ (ถ้ามี)</label>' +
@@ -144,12 +154,14 @@
             name: nameHtml,
             size: body.querySelector('[name=size]').value.trim(),
             unit: body.querySelector('[name=unit]').value.trim(),
+            qty: body.querySelector('[name=qty]').value.trim(),
             cabinet: body.querySelector('[name=cabinet]').value.trim(),
             expiry: body.querySelector('[name=expiry]').value
           };
           if (!payload.category) return U.toast('กรุณาเลือกประเภท', 'warn');
           if (!U.chemText(payload.name)) return U.toast('กรุณากรอกชื่ออุปกรณ์/สารเคมี', 'warn');
           if (!payload.unit) return U.toast('กรุณาเลือกหน่วย', 'warn');
+          if (payload.qty === '' || !(Number(payload.qty) >= 0)) return U.toast('กรุณากรอกจำนวน (ตั้งแต่ 0 ขึ้นไป)', 'warn');
 
           U.withBusy(save, function () {
             return App.call('inventory.save', { item: payload }).then(function () {
@@ -184,9 +196,9 @@
 
   function csv() {
     var list = filtered();
-    var rows = [['ลำดับ', 'ประเภท', 'ชื่ออุปกรณ์/สารเคมี', 'ขนาด', 'หน่วย', 'ตู้ที่เก็บ', 'วันหมดอายุ']];
+    var rows = [['ลำดับ', 'ประเภท', 'ชื่ออุปกรณ์/สารเคมี', 'ขนาด', 'หน่วย', 'จำนวน', 'ตู้ที่เก็บ', 'วันหมดอายุ']];
     list.forEach(function (i) {
-      rows.push([i.no, i.category, U.chemText(i.name), i.size, i.unit, i.cabinet, i.expiry]);
+      rows.push([i.no, i.category, U.chemText(i.name), i.size, i.unit, i.qty, i.cabinet, i.expiry]);
     });
     var csvText = '\ufeff' + rows.map(function (r) {
       return r.map(function (c) { return '"' + String(c == null ? '' : c).replace(/"/g, '""') + '"'; }).join(',');
