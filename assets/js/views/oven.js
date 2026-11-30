@@ -141,13 +141,14 @@
   function rowHtml(o) {
     var can = App.can('approve');
     return '<tr>' +
-      '<td><b>' + U.esc(o.name) + '</b><div class="t-detail">' + U.esc(o.className || '—') + ' · ' + U.esc(o.phone || '') + '</div></td>' +
+      '<td><b>' + U.esc(o.name) + '</b><div class="t-detail">' + U.esc(o.className || '—') + '</div></td>' +
+      '<td class="nowrap">' + (o.phone ? '<a href="tel:' + U.esc(String(o.phone).replace(/[^\d+]/g, '')) + '">' + U.esc(o.phone) + '</a>' : '<span class="muted">—</span>') + '</td>' +
       '<td class="nowrap">' + U.thaiDateShortTime(o.start) + '<div class="t-detail">ถึง ' + U.thaiDateShortTime(o.end) + '</div></td>' +
       '<td class="nowrap"><b>' + U.durationText(U.diffMinutes(o.start, o.end)) + '</b></td>' +
       '<td class="tnum">' + U.esc(U.dec(o.temp)) + ' °C</td>' +
       '<td>' + UI.badge(o.status) + (o.approver ? '<div class="t-detail">' + U.esc(o.approver) + '</div>' : '') + '</td>' +
       '<td class="nowrap">' + (o.at ? U.thaiDateShort(o.at) + '<div class="t-detail">' + U.hm(String(o.at).slice(11)) + ' น.</div>' : '<span class="muted">—</span>') + '</td>' +
-      '<td style="min-width:160px">' + UI.det('รายละเอียด', '<div class="det__body"><div class="kv"><span>วัตถุประสงค์</span><span>' + U.esc(o.purpose) + '</span></div>' +
+      '<td style="min-width:160px">' + UI.det('รายละเอียด', '<div class="det__body"><div class="kv"><span>เบอร์โทรผู้ขอ</span><span>' + U.esc(o.phone || '-') + '</span></div><div class="kv"><span>วัตถุประสงค์</span><span>' + U.esc(o.purpose) + '</span></div>' +
         (o.at ? '<div class="kv"><span>ขอเมื่อ</span><span>' + U.thaiDateTime(o.at) + '</span></div>' : '') + '</div></div>') +
       (can ? '<div class="row" style="gap:6px;margin-top:6px;flex-wrap:wrap">' +
         (o.status !== 'อนุมัติ' ? '<button class="btn btn--sm btn--ok" data-set="อนุมัติ" data-id="' + U.esc(o.id) + '">' + U.icon('check') + 'อนุมัติ</button>' : '') +
@@ -190,7 +191,7 @@
     if (!state.loaded) return '<div class="card__body"><div class="skel" style="margin-bottom:10px"></div><div class="skel" style="width:80%"></div></div>';
     if (!list.length) return UI.empty('oven', 'ยังไม่มีคำขอใช้ตู้อบ', 'สร้างคำขอแรกเพื่อจองเวลาการใช้ตู้อบ',
       '<button class="btn btn--primary" data-new>' + U.icon('plus') + 'ขอใช้ตู้อบ</button>');
-    return '<div class="tbl-wrap"><table class="tbl"><thead><tr><th>ผู้ยืม</th><th>ช่วงเวลาการใช้</th><th>รวมเวลาอบ</th><th>อุณหภูมิ</th><th>สถานะ</th><th>ขอเมื่อ</th><th></th></tr></thead><tbody>' +
+    return '<div class="tbl-wrap"><table class="tbl"><thead><tr><th>ผู้ยืม</th><th>เบอร์โทร</th><th>ช่วงเวลาการใช้</th><th>รวมเวลาอบ</th><th>อุณหภูมิ</th><th>สถานะ</th><th>ขอเมื่อ</th><th></th></tr></thead><tbody>' +
       list.map(rowHtml).join('') + '</tbody></table></div>';
   }
 
