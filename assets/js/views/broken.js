@@ -6,6 +6,17 @@
   var U = w.U, App = w.App, UI = App.UI;
   var state = { items: [], inv: [], q: '', status: '', loaded: false };
 
+  /* ข้อความสรุปหลังตรวจสอบ (ใช้ร่วมกับหน้าอนุมัติ) */
+  w.SCI_brokenReviewMsg = function (res, valid) {
+    if (!valid) return 'บันทึกผลการตรวจสอบแล้ว';
+    if (!res) return 'ตรวจสอบแล้ว';
+    if (res.notFound) return 'ตรวจสอบแล้ว แต่ไม่พบรายการนี้ในทะเบียนจึงไม่ได้หักจำนวน';
+    if (res.qtyUnknown) return 'ตรวจสอบแล้ว แต่รายการในทะเบียนยังไม่มีจำนวน (คอลัมน์ J) จึงไม่ได้หักจำนวน';
+    return 'ตรวจสอบแล้ว หักจำนวน ' + U.num(res.deducted) + ' คงเหลือ ' + U.num(res.remaining);
+  };
+
+  function qtyText(q) { return q === '' || q === null || q === undefined ? '-' : U.num(q); }
+
   function inventory() {
     if (state.inv.length) return Promise.resolve(state.inv);
     if (App.isGuest() && App.pubInv && App.pubInv.length) { state.inv = App.pubInv; return Promise.resolve(state.inv); }
@@ -19,7 +30,8 @@
       '<div class="field"><label class="lbl">ขนาด</label><input type="text" data-p="size" readonly /></div>' +
       '<div class="field"><label class="lbl">หน่วย</label><input type="text" data-p="unit" readonly /></div>' +
       '<div class="field"><label class="lbl">ตู้ที่เก็บ</label><input type="text" data-p="cabinet" readonly /></div>' +
-      '</div><div class="field" style="margin:0"><label class="lbl">วันหมดอายุ</label><input type="text" data-p="expiry" readonly /></div></div></div>';
+      '</div><div class="form-grid" style="margin:0"><div class="field" style="margin:0"><label class="lbl">วันหมดอายุ</label><input type="text" data-p="expiry" readonly /></div>' +
+      '<div class="field" style="margin:0"><label class="lbl">จำนวนคงเหลือในทะเบียน</label><input type="text" data-p="qty" readonly /></div></div></div></div>';
   }
 
   function formHtml() {
@@ -40,6 +52,9 @@
       '<select id="bk-item" name="itemName" disabled><option value="">— เลือกประเภทก่อน —</option></select></div>' +
       '</div>' +
       '<div id="bk-preview" class="field" style="margin-bottom:15px"></div>' +
+      '<div class="field"><label class="lbl" for="bk-qty">จำนวนที่ชำรุด / แตก / หัก / หมด <span class="req">*</span></label>' +
+      '<input id="bk-qty" name="qty" type="number" min="0" step="any" inputmode="decimal" value="1" />' +
+      '<div class="hint" id="bk-qty-hint">เมื่อผู้ตรวจสอบยืนยันว่าถูกต้อง ระบบจะหักจำนวนนี้ออกจากทะเบียน</div></div>' +
       '<div class="field"><label class="lbl" for="bk-note">รายละเอียด / อาการที่พบ</label>' +
       '<textarea id="bk-note" name="note" rows="3" placeholder="เช่น บีกเกอร์แตกร้าวที่ก้น / สารหมดอายุและตะกอนเปลี่ยนสี"></textarea>' +
       '<div class="hint">ข้อมูลนี้ช่วยให้ผู้ตรวจสอบวินิจฉัยได้เร็วขึ้น</div></div>' +
@@ -68,6 +83,9 @@
             prev.querySelector('[data-p=unit]').value = inv.unit || '-';
             prev.querySelector('[data-p=cabinet]').value = inv.cabinet || '-';
             prev.querySelector('[data-p=expiry]').value = inv.expiry ? U.thaiDate(inv.expiry) : 'ไม่มีวันหมดอายุ';
+            prev.querySelector('[data-p=qty]').value = qtyText(inv.qty);
+            var qi = root.querySelector('#bk-qty');
+            if (inv.qty !== '' && inv.qty !== null && inv.qty !== undefined) qi.setAttribute('max', inv.qty); else qi.removeAttribute('max');
           }
           paintPreview(null);
 
@@ -94,6 +112,11 @@
             if (!U.phoneOK(phone)) return U.toast('เบอร์โทรต้องอยู่ในรูปแบบ 0XX-XXX-XXXX', 'warn');
             if (!cat.value) return U.toast('กรุณาเลือกประเภท', 'warn');
             if (!inv) return U.toast('กรุณาเลือกอุปกรณ์/สารเคมี', 'warn');
+            var qty = root.querySelector('#bk-qty').value.trim();
+            if (!(Number(qty) > 0)) return U.toast('กรุณากรอกจำนวนที่แจ้ง (มากกว่า 0)', 'warn');
+            if (inv.qty !== '' && inv.qty !== null && inv.qty !== undefined && Number(qty) > Number(inv.qty)) {
+              return U.toast('จำนวนที่แจ้งมากกว่าจำนวนคงเหลือในทะเบียน (' + U.num(inv.qty) + ')', 'warn');
+            }
 
             var data = {
               reporter: reporter,
@@ -102,6 +125,7 @@
               category: cat.value,
               itemName: inv.name,
               size: inv.size, unit: inv.unit, cabinet: inv.cabinet, expiry: inv.expiry,
+              qty: Number(qty),
               note: root.querySelector('#bk-note').value.trim()
             };
             U.withBusy(btn, function () {
@@ -111,7 +135,7 @@
                   App.Mine.add({
                     type: 'broken', id: (res && res.id) || '', phone: data.phone, passcode: '',
                     when: U.thaiDate(U.todayISO()),
-                    summary: U.chemText(data.itemName) + (data.size ? ' · ' + U.dec(data.size) : '') + (data.unit ? ' ' + data.unit : ''),
+                    summary: U.chemText(data.itemName) + (data.size ? ' · ' + U.dec(data.size) : '') + (data.unit ? ' ' + data.unit : '') + ' · แจ้ง ' + U.num(data.qty),
                     status: 'รอตรวจสอบ'
                   });
                 }
@@ -128,14 +152,14 @@
     U.confirm({
       title: valid ? 'ยืนยันว่าข้อมูลถูกต้อง' : 'ยืนยันว่าไม่ถูกต้อง',
       message: 'รายการ "' + U.chemText(b.itemName) + '" ที่แจ้งโดย ' + b.reporter,
-      note: valid ? 'ระบบจะลบรายการนี้ออกจากทะเบียน inventory ทันที (ไม่สามารถย้อนกลับได้)' : 'รายการในทะเบียนจะไม่ถูกเปลี่ยนแปลง',
+      note: valid ? 'ระบบจะหักจำนวนในทะเบียน inventory ลง ' + qtyText(b.qty === undefined || b.qty === '' ? 1 : b.qty) + ' ตามจำนวนที่แจ้ง (ไม่สามารถย้อนกลับได้)' : 'จำนวนในทะเบียนจะไม่ถูกเปลี่ยนแปลง',
       danger: valid,
-      okText: valid ? 'ยืนยันและลบออกจากทะเบียน' : 'บันทึกว่าไม่ถูกต้อง'
+      okText: valid ? 'ยืนยันและหักจำนวนออกจากทะเบียน' : 'บันทึกว่าไม่ถูกต้อง'
     }).then(function (ok) {
       if (!ok) return;
       U.withBusy(null, function () {
-        return App.call('broken.review', { id: b.id, valid: valid }).then(function () {
-          U.toast(valid ? 'ตรวจสอบแล้ว และลบออกจากทะเบียน' : 'บันทึกผลการตรวจสอบแล้ว', 'ok');
+        return App.call('broken.review', { id: b.id, valid: valid }).then(function (res) {
+          U.toast(w.SCI_brokenReviewMsg(res, valid), res && (res.notFound || res.qtyUnknown) ? 'warn' : 'ok');
           broken.load(true); App.refreshPending();
         });
       }).catch(function (e) { App.fail(e); });
@@ -157,7 +181,7 @@
       '<td class="nowrap">' + U.thaiDateShortTime(b.at) + '</td>' +
       '<td><b>' + U.esc(b.reporter) + '</b><div class="t-detail">' + U.esc(b.className || '—') + ' · ' + U.esc(b.phone || '') + '</div></td>' +
       '<td><span class="badge badge--info">' + U.esc(b.category || '-') + '</span></td>' +
-      '<td><b>' + U.sanitizeChem(b.itemName) + '</b><div class="t-detail">' + U.esc(U.dec(b.size) || '-') + ' ' + U.esc(b.unit || '') + ' · ' + U.esc(b.cabinet || '-') + '</div></td>' +
+      '<td><b>' + U.sanitizeChem(b.itemName) + '</b><div class="t-detail">' + U.esc(U.dec(b.size) || '-') + ' ' + U.esc(b.unit || '') + ' · ' + U.esc(b.cabinet || '-') + '</div><div class="t-detail">จำนวนที่แจ้ง: <b>' + qtyText(b.qty === undefined || b.qty === '' ? 1 : b.qty) + '</b></div></td>' +
       '<td>' + UI.badge(b.status) + (b.reviewer ? '<div class="t-detail">' + U.esc(b.reviewer) + '</div>' : '') + '</td>' +
       '<td style="min-width:170px">' +
       (b.note ? UI.det('รายละเอียด', '<div class="det__body"><div class="kv"><span>อาการ/สาเหตุ</span><span>' + U.esc(b.note) + '</span></div><div class="kv"><span>วันหมดอายุ</span><span>' + (b.expiry ? U.thaiDate(b.expiry) : '-') + '</span></div></div>') : '') +
@@ -195,10 +219,10 @@
         return UI.pageHead('แจ้งลบ / แจ้งชำรุด', 'แจ้งได้ทันทีโดยไม่ต้องเข้าสู่ระบบ · เจ้าหน้าที่จะตรวจสอบและอัปเดตสถานะ',
           '<button class="btn btn--primary" data-new>' + U.icon('alert') + 'แจ้งรายการใหม่</button>') +
           '<div class="banner banner--info">' + U.icon('info') + '<div>แจ้งอุปกรณ์ชำรุด แตกหัก หรือสารเคมีหมดอายุ — ระบบจะส่งเรื่องให้เจ้าหน้าที่ตรวจสอบ ' +
-          'เมื่อยืนยันแล้วรายการจะถูกนำออกจากทะเบียน</div></div>' +
+          'เมื่อยืนยันแล้วจำนวนในทะเบียนจะลดลงตามที่แจ้ง</div></div>' +
           App.Mine.section('broken', 'รายการแจ้งของฉัน');
       }
-      return UI.pageHead('แจ้งลบ / แจ้งชำรุด', 'สารเคมีหมดอายุ อุปกรณ์ชำรุดหรือแตกหัก · ผู้ตรวจสอบยืนยันแล้วระบบจะลบออกจากทะเบียน',
+      return UI.pageHead('แจ้งลบ / แจ้งชำรุด', 'สารเคมีหมดอายุ อุปกรณ์ชำรุดหรือแตกหัก · ผู้ตรวจสอบยืนยันแล้วระบบจะหักจำนวนออกจากทะเบียน',
         '<button class="btn btn--primary" data-new>' + U.icon('alert') + 'แจ้งรายการใหม่</button>') +
         '<div class="card"><div class="card__head">' +
         '<div class="search" style="position:relative;flex:1;max-width:320px">' + U.icon('search') +
