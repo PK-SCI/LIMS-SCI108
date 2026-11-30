@@ -95,8 +95,8 @@ A4: teacher    B4: 1234     C4: teacher    D4: นางสาวกานต์
 
 ```js
 function setSecrets() {
-  var SHEET_ID  = 'ไอดีสเปรดชีต';
-  var FOLDER_ID = 'ไอดีโฟลเดอร์ Drive สำหรับเก็บรูป/ไฟล์';
+  var SHEET_ID  = 'https://docs.google.com/spreadsheets/d/1Vgrh9dCnUt-O41cuZArJq49HSR_hdCbnJnoFDpy85zE/edit?gid=0#gid=0';
+  var FOLDER_ID = 'https://drive.google.com/drive/folders/10TU9JmTxbCVoVSgoo_prkesDTHP3n4bn';
   ...
 }
 ```
