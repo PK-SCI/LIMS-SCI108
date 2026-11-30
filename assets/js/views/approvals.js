@@ -51,6 +51,7 @@
 
     if (show('oven')) d.oven.forEach(function (o) {
       out += card('oven', o.name + ' (' + (o.className || '—') + ')', U.thaiDateTime(o.start) + ' ถึง ' + U.thaiDateTime(o.end),
+        '<div>เบอร์โทรผู้ขอ: <b>' + (o.phone ? '<a href="tel:' + U.esc(String(o.phone).replace(/[^\d+]/g, '')) + '">' + U.esc(o.phone) + '</a>' : '-') + '</b></div>' +
         '<div>รวมเวลาอบ: <b>' + U.durationText(U.diffMinutes(o.start, o.end)) + '</b></div>' +
         '<div>อุณหภูมิ: <b>' + U.esc(U.dec(o.temp)) + ' °C</b></div><div>วัตถุประสงค์: ' + U.esc(o.purpose) + '</div>',
         o.status, actions('oven', o.id, o.status));
@@ -66,6 +67,7 @@
     if (show('broken')) d.broken.forEach(function (b) {
       out += card('broken', U.chemText(b.itemName) + ' (' + U.esc(b.category) + ')', 'แจ้งโดย ' + b.reporter + ' · ' + U.thaiDateTime(b.at),
         '<div>ขนาด: ' + U.esc(U.dec(b.size)) + ' ' + U.esc(b.unit) + ' · ตู้: ' + U.esc(b.cabinet || '-') + '</div>' +
+        '<div>จำนวนที่แจ้ง: <b>' + U.esc(U.num(b.qty === undefined || b.qty === '' ? 1 : b.qty)) + ' ' + U.esc(b.unit || '') + '</b></div>' +
         '<div>วันหมดอายุ: ' + (b.expiry ? U.thaiDate(b.expiry) : '-') + '</div>' +
         (b.note ? '<div>อาการ: ' + U.esc(b.note) + '</div>' : '') +
         (b.reviewer ? '<div>ผู้ตรวจสอบ: ' + U.esc(b.reviewer) + '</div>' : ''),
@@ -130,14 +132,14 @@
     U.confirm({
       title: valid ? 'ตรวจสอบแล้ว ถูกต้อง' : 'ตรวจสอบแล้ว ไม่ถูกต้อง',
       message: U.chemText(b.itemName) + ' · ' + b.reporter,
-      note: valid ? 'ระบบจะลบรายการนี้ออกจากทะเบียน inventory ทันที' : 'รายการในทะเบียนจะไม่ถูกเปลี่ยนแปลง',
+      note: valid ? 'ระบบจะหักจำนวนในทะเบียน inventory ลง ' + U.num(b.qty === undefined || b.qty === '' ? 1 : b.qty) + ' ตามจำนวนที่แจ้ง' : 'จำนวนในทะเบียนจะไม่ถูกเปลี่ยนแปลง',
       danger: valid,
-      okText: valid ? 'ยืนยันและลบออกจากทะเบียน' : 'บันทึกผล'
+      okText: valid ? 'ยืนยันและหักจำนวนออกจากทะเบียน' : 'บันทึกผล'
     }).then(function (ok) {
       if (!ok) return;
       U.withBusy(null, function () {
-        return App.call('broken.review', { id: id, valid: valid }).then(function () {
-          U.toast('บันทึกผลการตรวจสอบแล้ว', 'ok');
+        return App.call('broken.review', { id: id, valid: valid }).then(function (res) {
+          U.toast(w.SCI_brokenReviewMsg ? w.SCI_brokenReviewMsg(res, valid) : 'บันทึกผลการตรวจสอบแล้ว', res && (res.notFound || res.qtyUnknown) ? 'warn' : 'ok');
           load(true); App.refreshPending();
         });
       }).catch(function (e) { App.fail(e); });
