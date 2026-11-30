@@ -45,7 +45,7 @@
       ['เครื่องมือวัด', 'เทอร์โมมิเตอร์ดิจิทัล', '0–100', 'องศาเซลเซียส', 'ตู้ E2', ''],
       ['ชุดทดลอง', 'ชุดทดลองการไทเทรต', '1', 'ชุด', 'ตู้ F1', ''],
       ['อุปกรณ์แก้ว', 'บิวเรตต์ (Burette)', '50', 'มิลลิลิตร', 'ตู้ A3', '']
-    ].map(function (r, i) { return { id: 'INV-' + (i + 1), no: i + 1, category: r[0], name: r[1], size: r[2], unit: r[3], cabinet: r[4], expiry: r[5] }; });
+    ].map(function (r, i) { return { id: 'INV-' + (i + 1), no: i + 1, category: r[0], name: r[1], size: r[2], unit: r[3], cabinet: r[4], expiry: r[5], qty: [24, 30, 10, 12, 8, 6, 5, 10, 3, 2, 1, 2, 4, 6][i] }; });
     seq.inv = inv.length + 1;
 
     var tr = [
@@ -135,12 +135,14 @@
       if (it.id) {
         var cur = db.inv.filter(function (x) { return x.id === it.id; })[0];
         if (!cur) throw new Error('ไม่พบรายการ');
-        Object.assign(cur, it); cur.name = U.sanitizeChem(it.name);
+        if (it.qty === '' || !(Number(it.qty) >= 0)) throw new Error('กรุณากรอกจำนวน');
+        Object.assign(cur, it); cur.name = U.sanitizeChem(it.name); cur.qty = Number(it.qty);
         return { item: cur };
       }
+      if (it.qty === '' || !(Number(it.qty) >= 0)) throw new Error('กรุณากรอกจำนวน');
       var rec = {
         id: 'INV-' + seq.inv, no: seq.inv, category: it.category, name: U.sanitizeChem(it.name),
-        size: it.size, unit: it.unit, cabinet: it.cabinet, expiry: it.expiry
+        size: it.size, unit: it.unit, cabinet: it.cabinet, expiry: it.expiry, qty: Number(it.qty)
       };
       seq.inv++; db.inv.push(rec);
       return { item: rec };
@@ -230,20 +232,29 @@
     'broken.create': function (p) {
       var d = p.data || {};
       if (!d.reporter || !d.itemName) throw new Error('กรุณากรอกข้อมูลให้ครบถ้วน');
-      var rec = Object.assign({ id: 'BK-' + (db.broken.length + 1), at: U.nowISO(), status: 'รอตรวจสอบ', reviewer: '' }, d);
+      var bq = Number(d.qty === undefined || d.qty === '' ? 1 : d.qty);
+      if (!(bq > 0)) throw new Error('จำนวนที่แจ้งต้องมากกว่า 0');
+      var bInv = db.inv.filter(function (i) { return i.name === d.itemName && String(i.size) === String(d.size) && i.category === d.category; })[0];
+      if (bInv && bInv.qty !== '' && bq > Number(bInv.qty)) throw new Error('จำนวนที่แจ้งมากกว่าจำนวนคงเหลือในทะเบียน (' + bInv.qty + ')');
+      var rec = Object.assign({ id: 'BK-' + (db.broken.length + 1), at: U.nowISO(), status: 'รอตรวจสอบ', reviewer: '' }, d, { qty: bq });
       db.broken.push(rec);
       return { item: rec };
     },
     'broken.review': function (p) {
       var b = db.broken.filter(function (x) { return x.id === p.id; })[0];
       if (!b) throw new Error('ไม่พบรายการ');
+      if (b.status !== 'รอตรวจสอบ') throw new Error('รายการนี้ได้รับการตรวจสอบแล้ว');
       b.status = p.valid ? 'ตรวจสอบแล้ว ถูกต้อง' : 'ตรวจสอบแล้ว ไม่ถูกต้อง';
       b.reviewer = db.session ? db.session.name : '';
+      var res = { item: b, reviewed: true, deducted: 0, remaining: null, notFound: false, qtyUnknown: false };
       if (p.valid) {
-        var idx = db.inv.findIndex(function (i) { return i.name === b.itemName && String(i.size) === String(b.size) && i.category === b.category; });
-        if (idx >= 0) db.inv.splice(idx, 1);
+        var hit = db.inv.filter(function (i) { return i.name === b.itemName && String(i.size) === String(b.size) && i.category === b.category; })[0];
+        var q = b.qty === undefined || b.qty === '' ? 1 : Number(b.qty);
+        if (!hit) res.notFound = true;
+        else if (hit.qty === '' || hit.qty === undefined) res.qtyUnknown = true;
+        else { hit.qty = Math.max(0, Math.round((Number(hit.qty) - q) * 1e6) / 1e6); res.deducted = q; res.remaining = hit.qty; }
       }
-      return { item: b };
+      return res;
     },
     'oven.list': function () { return { items: db.oven.slice().reverse() }; },
     'oven.create': function (p) {
@@ -305,13 +316,13 @@
       return {
         guest: true, meta: db.meta, version: '1.0.0',
         inventory: db.inv.map(function (i) {
-          return { id: i.id, no: i.no, category: i.category, name: i.name, size: i.size, unit: i.unit, expiry: i.expiry };
+          return { id: i.id, no: i.no, category: i.category, name: i.name, size: i.size, unit: i.unit, expiry: i.expiry, qty: i.qty };
         })
       };
     },
     'inventory.public': function () {
       return { items: db.inv.map(function (i) {
-        return { id: i.id, no: i.no, category: i.category, name: i.name, size: i.size, unit: i.unit, expiry: i.expiry };
+        return { id: i.id, no: i.no, category: i.category, name: i.name, size: i.size, unit: i.unit, expiry: i.expiry, qty: i.qty };
       }) };
     },
     'borrow.track': function (p) {
