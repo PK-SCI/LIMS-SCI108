@@ -174,7 +174,8 @@
   function rowHtml(r) {
     var can = App.can('approve');
     return '<tr>' +
-      '<td><b>' + U.esc(r.name) + '</b><div class="t-detail">' + U.esc(r.className || '—') + ' · ' + U.esc(r.phone || '') + '</div></td>' +
+      '<td><b>' + U.esc(r.name) + '</b><div class="t-detail">' + U.esc(r.className || '—') + '</div></td>' +
+      '<td class="nowrap">' + (r.phone ? '<a href="tel:' + U.esc(String(r.phone).replace(/[^\d+]/g, '')) + '">' + U.esc(r.phone) + '</a>' : '<span class="muted">—</span>') + '</td>' +
       '<td class="nowrap">' + U.thaiDate(r.date) + '<div class="t-detail">' + U.thaiDay(r.date) + '</div></td>' +
       '<td class="nowrap"><b>' + U.esc(r.start) + '–' + U.esc(r.end) + '</b><div class="t-detail">' + U.durationText(U.diffMinutes(r.date + 'T' + r.start, r.date + 'T' + r.end)) + '</div></td>' +
       '<td>' + U.esc(r.teacher || '-') + '</td>' +
@@ -192,6 +193,7 @@
   function rowPublic(r) {
     return '<tr>' +
       '<td><b>' + U.esc(r.name) + '</b><div class="t-detail">' + U.esc(r.className || '—') + '</div></td>' +
+      '<td class="nowrap">' + (r.phone ? '<a href="tel:' + U.esc(String(r.phone).replace(/[^\d+]/g, '')) + '">' + U.esc(r.phone) + '</a>' : '<span class="muted">—</span>') + '</td>' +
       '<td class="nowrap">' + U.thaiDate(r.date) + '<div class="t-detail">' + U.thaiDay(r.date) + '</div></td>' +
       '<td class="nowrap"><b>' + U.esc(r.start) + '–' + U.esc(r.end) + '</b></td>' +
       '<td>' + U.esc(r.teacher || '-') + '</td>' +
@@ -204,7 +206,7 @@
   function publicTableHtml() {
     if (!state.pubLoaded) return '<div class="card__body"><div class="skel" style="margin-bottom:10px"></div><div class="skel" style="width:80%"></div></div>';
     if (!state.pub.length) return UI.empty('calendar', 'ยังไม่มีคำขอใช้ห้องในระบบ', 'รายการที่ทุกคนส่งจะแสดงที่นี่เมื่อมีการใช้งาน');
-    return '<div class="tbl-wrap"><table class="tbl"><thead><tr><th>ผู้ขอ</th><th>วันที่ขอใช้</th><th>เวลา</th><th>ครูผู้ควบคุม</th><th>สถานะ</th><th></th></tr></thead><tbody>' +
+    return '<div class="tbl-wrap"><table class="tbl"><thead><tr><th>ผู้ขอ</th><th>เบอร์โทร</th><th>วันที่ขอใช้</th><th>เวลา</th><th>ครูผู้ควบคุม</th><th>สถานะ</th><th></th></tr></thead><tbody>' +
       state.pub.map(rowPublic).join('') + '</tbody></table></div>';
   }
 
@@ -224,7 +226,7 @@
     if (!state.loaded) return '<div class="card__body"><div class="skel" style="margin-bottom:10px"></div><div class="skel" style="width:80%"></div></div>';
     if (!list.length) return UI.empty('calendar', 'ยังไม่มีคำขอใช้ห้อง', 'จองห้องนอกตารางเรียนได้ที่นี่ ระบบจะตรวจการทับซ้อนให้',
       '<button class="btn btn--primary" data-new>' + U.icon('plus') + 'ขอใช้ห้องเรียน</button>');
-    return '<div class="tbl-wrap"><table class="tbl"><thead><tr><th>ผู้ขอ</th><th>วันที่ขอใช้</th><th>เวลา</th><th>ครูผู้ควบคุม</th><th>สถานะ</th><th></th></tr></thead><tbody>' +
+    return '<div class="tbl-wrap"><table class="tbl"><thead><tr><th>ผู้ขอ</th><th>เบอร์โทร</th><th>วันที่ขอใช้</th><th>เวลา</th><th>ครูผู้ควบคุม</th><th>สถานะ</th><th></th></tr></thead><tbody>' +
       list.map(rowHtml).join('') + '</tbody></table></div>';
   }
 
@@ -251,7 +253,7 @@
           App.Mine.section('room', 'คำขอใช้ห้องของฉัน') +
           '<div class="card"><div class="card__head"><h2>คำขอใช้ห้องของทุกคน</h2>' +
           '<span class="badge badge--mute">อ่านอย่างเดียว</span><div class="spacer"></div>' +
-          '<span class="small muted">ไม่แสดงเบอร์โทรและเอกสารแนบ</span></div>' +
+          '<span class="small muted">ไม่แสดงเอกสารแนบ</span></div>' +
           '<div id="rm-pub">' + publicTableHtml() + '</div></div>';
       }
       return UI.pageHead('ขอใช้ห้องเรียน (นอกตารางเรียน)', 'ตรวจการทับซ้อนกับตารางเรียนและรายการจองอัตโนมัติ',
