@@ -18,6 +18,10 @@
       '</div></div>';
   }
 
+  function phoneRow(p) {
+    return '<div>เบอร์โทรผู้ขอ: <b>' + (p ? '<a href="tel:' + U.esc(String(p).replace(/[^\d+]/g, '')) + '">' + U.esc(p) + '</a>' : '-') + '</b></div>';
+  }
+
   function actions(kind, id, status) {
     var can = App.can('approve');
     if (!can) return '';
@@ -45,13 +49,13 @@
         return '<div>' + U.icon('dot-i', '') + '<b>' + U.sanitizeChem(i.name) + '</b> · ' + U.esc(U.dec(i.size)) + ' ' + U.esc(i.unit) + ' · จำนวน ' + U.num(i.qty) + ' ' + U.esc(i.unitUsed) + '</div>';
       }).join('');
       out += card('borrow', t.borrower + ' (' + (t.className || '—') + ')', t.id + ' · ยื่นเมื่อ ' + U.thaiDateTime(t.borrowedAt),
-        items + '<div>วัตถุประสงค์: ' + U.esc(t.purpose) + '</div><div>ห้อง: ' + U.esc(t.room || '-') + ' · การเตรียม: ' + U.esc(t.prep) + '</div>',
+        items + phoneRow(t.phone) + '<div>วัตถุประสงค์: ' + U.esc(t.purpose) + '</div><div>ห้อง: ' + U.esc(t.room || '-') + ' · การเตรียม: ' + U.esc(t.prep) + '</div>',
         t.status, actions('borrow', t.id, t.status));
     });
 
     if (show('oven')) d.oven.forEach(function (o) {
       out += card('oven', o.name + ' (' + (o.className || '—') + ')', U.thaiDateTime(o.start) + ' ถึง ' + U.thaiDateTime(o.end),
-        '<div>เบอร์โทรผู้ขอ: <b>' + (o.phone ? '<a href="tel:' + U.esc(String(o.phone).replace(/[^\d+]/g, '')) + '">' + U.esc(o.phone) + '</a>' : '-') + '</b></div>' +
+        phoneRow(o.phone) +
         '<div>รวมเวลาอบ: <b>' + U.durationText(U.diffMinutes(o.start, o.end)) + '</b></div>' +
         '<div>อุณหภูมิ: <b>' + U.esc(U.dec(o.temp)) + ' °C</b></div><div>วัตถุประสงค์: ' + U.esc(o.purpose) + '</div>',
         o.status, actions('oven', o.id, o.status));
@@ -59,14 +63,14 @@
 
     if (show('room')) d.room.forEach(function (r) {
       out += card('room', r.name + ' (' + (r.className || '—') + ')', U.thaiDate(r.date) + ' ' + U.thaiDay(r.date) + ' · ' + r.start + '–' + r.end + ' น.',
-        '<div>ครูผู้ควบคุม: ' + U.esc(r.teacher) + '</div><div>วัตถุประสงค์: ' + U.esc(r.purpose) + '</div>' +
+        phoneRow(r.phone) + '<div>ครูผู้ควบคุม: ' + U.esc(r.teacher) + '</div><div>วัตถุประสงค์: ' + U.esc(r.purpose) + '</div>' +
         (r.doc ? '<div>เอกสาร: ' + UI.fileChip(r.doc) + '</div>' : ''),
         r.status, actions('room', r.id, r.status));
     });
 
     if (show('broken')) d.broken.forEach(function (b) {
       out += card('broken', U.chemText(b.itemName) + ' (' + U.esc(b.category) + ')', 'แจ้งโดย ' + b.reporter + ' · ' + U.thaiDateTime(b.at),
-        '<div>ขนาด: ' + U.esc(U.dec(b.size)) + ' ' + U.esc(b.unit) + ' · ตู้: ' + U.esc(b.cabinet || '-') + '</div>' +
+        phoneRow(b.phone) + '<div>ขนาด: ' + U.esc(U.dec(b.size)) + ' ' + U.esc(b.unit) + ' · ตู้: ' + U.esc(b.cabinet || '-') + '</div>' +
         '<div>จำนวนที่แจ้ง: <b>' + U.esc(U.num(b.qty === undefined || b.qty === '' ? 1 : b.qty)) + ' ' + U.esc(b.unit || '') + '</b></div>' +
         '<div>วันหมดอายุ: ' + (b.expiry ? U.thaiDate(b.expiry) : '-') + '</div>' +
         (b.note ? '<div>อาการ: ' + U.esc(b.note) + '</div>' : '') +
