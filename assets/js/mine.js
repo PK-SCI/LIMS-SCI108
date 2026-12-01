@@ -43,7 +43,8 @@
 
     rowHtml: function (t) {
       return '<tr><td><b>' + U.esc(t.id) + '</b>' +
-        '<div class="t-detail">' + U.esc(t.summary || '') + '</div></td>' +
+        '<div class="t-detail">' + U.esc(t.summary || '') + '</div>' +
+        (t.phone ? '<div class="t-detail">เบอร์โทร: <a href="tel:' + U.esc(String(t.phone).replace(/[^\d+]/g, '')) + '">' + U.esc(t.phone) + '</a></div>' : '') + '</td>' +
         '<td class="nowrap">' + U.esc(t.when || '—') + '</td>' +
         '<td>' + UI.badge(t.status || 'รอตรวจสอบ') + '</td>' +
         '<td class="nowrap">' + (t.type === 'borrow' && t.status !== 'คืนแล้ว'
