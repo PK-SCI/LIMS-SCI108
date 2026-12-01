@@ -4,7 +4,33 @@
 (function (w) {
   'use strict';
   var U = w.U, App = w.App, UI = App.UI;
-  var state = { items: [], inv: [], q: '', status: '', loaded: false };
+  var state = { items: [], inv: [], q: '', status: '', loaded: false, pub: [], pubLoaded: false };
+
+  function phoneLink(p) {
+    return p ? '<a href="tel:' + U.esc(String(p).replace(/[^\d+]/g, '')) + '">' + U.esc(p) + '</a>' : '<span class="muted">—</span>';
+  }
+  function pubHtml() {
+    if (!state.pubLoaded) return '<div class="card__body"><div class="skel" style="margin-bottom:10px"></div><div class="skel" style="width:80%"></div></div>';
+    if (!state.pub.length) return UI.empty('alert', 'ยังไม่มีรายการแจ้งชำรุด', 'รายการที่ทุกคนแจ้งจะแสดงที่นี่');
+    return '<div class="tbl-wrap"><table class="tbl"><thead><tr><th>ผู้แจ้ง</th><th>เบอร์โทร</th><th>ประเภท</th><th>รายการ</th><th>สถานะ</th></tr></thead><tbody>' +
+      state.pub.map(function (b) {
+        return '<tr><td><b>' + U.esc(b.reporter) + '</b><div class="t-detail">' + U.esc(b.className || '—') + '</div></td>' +
+          '<td class="nowrap">' + phoneLink(b.phone) + '</td>' +
+          '<td><span class="badge badge--info">' + U.esc(b.category || '-') + '</span></td>' +
+          '<td><b>' + U.sanitizeChem(b.itemName) + '</b><div class="t-detail">' + U.esc(U.dec(b.size) || '-') + ' ' + U.esc(b.unit || '') + ' · แจ้ง ' + qtyText(b.qty === undefined || b.qty === '' ? 1 : b.qty) + '</div></td>' +
+          '<td>' + UI.badge(b.status) + '</td></tr>';
+      }).join('') + '</tbody></table></div>';
+  }
+  function loadPublic() {
+    return App.call('broken.public').then(function (d) {
+      state.pub = d.items || []; state.pubLoaded = true;
+      var el = document.getElementById('bk-pub'); if (el) el.innerHTML = pubHtml();
+    }).catch(function (e) {
+      state.pubLoaded = true;
+      var el = document.getElementById('bk-pub');
+      if (el) el.innerHTML = UI.empty('alert', 'โหลดรายการไม่สำเร็จ', e.message);
+    });
+  }
 
   /* ข้อความสรุปหลังตรวจสอบ (ใช้ร่วมกับหน้าอนุมัติ) */
   w.SCI_brokenReviewMsg = function (res, valid) {
@@ -202,7 +228,7 @@
 
   var broken = App.viewBroken = {
     load: function (force) {
-      if (App.isGuest()) { if (App.Mine) App.Mine.paint('broken'); return Promise.resolve(); }
+      if (App.isGuest()) { if (App.Mine) App.Mine.paint('broken'); return loadPublic(); }
       if (state.loaded && !force) return Promise.resolve();
       if (force) state.loaded = false;
       return App.call('broken.list').then(function (d) {
@@ -220,7 +246,9 @@
           '<button class="btn btn--primary" data-new>' + U.icon('alert') + 'แจ้งรายการใหม่</button>') +
           '<div class="banner banner--info">' + U.icon('info') + '<div>แจ้งอุปกรณ์ชำรุด แตกหัก หรือสารเคมีหมดอายุ — ระบบจะส่งเรื่องให้เจ้าหน้าที่ตรวจสอบ ' +
           'เมื่อยืนยันแล้วจำนวนในทะเบียนจะลดลงตามที่แจ้ง</div></div>' +
-          App.Mine.section('broken', 'รายการแจ้งของฉัน');
+          App.Mine.section('broken', 'รายการแจ้งของฉัน') +
+          '<div class="card"><div class="card__head"><h2>รายการแจ้งชำรุดของทุกคน</h2><span class="badge badge--mute">อ่านอย่างเดียว</span></div>' +
+          '<div id="bk-pub">' + pubHtml() + '</div></div>';
       }
       return UI.pageHead('แจ้งลบ / แจ้งชำรุด', 'สารเคมีหมดอายุ อุปกรณ์ชำรุดหรือแตกหัก · ผู้ตรวจสอบยืนยันแล้วระบบจะหักจำนวนออกจากทะเบียน',
         '<button class="btn btn--primary" data-new>' + U.icon('alert') + 'แจ้งรายการใหม่</button>') +
@@ -241,6 +269,7 @@
         });
         inventory().catch(function () { });
         App.Mine.paint('broken');
+        loadPublic();
         return;
       }
       var q = root.querySelector('#bk-q');
