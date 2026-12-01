@@ -154,7 +154,7 @@
     'borrow.public': function () {
       return { items: db.tr.slice().sort(function (a, b) { return a.borrowedAt < b.borrowedAt ? 1 : -1; }).map(function (t) {
         return {
-          id: t.id, borrower: t.borrower, className: t.className,
+          id: t.id, borrower: t.borrower, className: t.className, phone: t.phone,
           borrowedAt: t.borrowedAt, useAt: t.useAt, status: t.status,
           prep: t.prep, prepStatus: t.prepStatus, returnAt: t.returnAt,
           purpose: t.purpose, room: t.room, approver: t.approver,
@@ -166,13 +166,13 @@
     },
     'oven.public': function () {
       return { items: db.oven.map(function (o) {
-        return { id: o.id, name: o.name, className: o.className, start: o.start, end: o.end,
+        return { id: o.id, name: o.name, className: o.className, phone: o.phone, start: o.start, end: o.end,
           duration: o.duration, temp: o.temp, purpose: o.purpose, status: o.status, approver: o.approver, at: o.at };
       }) };
     },
     'room.public': function () {
       return { items: db.room.map(function (r) {
-        return { id: r.id, at: r.at, name: r.name, className: r.className, date: r.date, start: r.start,
+        return { id: r.id, at: r.at, name: r.name, className: r.className, phone: r.phone, date: r.date, start: r.start,
           end: r.end, teacher: r.teacher, purpose: r.purpose, status: r.status, approver: r.approver };
       }) };
     },
@@ -265,6 +265,8 @@
         return o.status !== 'ไม่อนุมัติ' && overlap(d.start, d.end, o.start, o.end);
       });
       if (clash.length) throw new Error('ช่วงเวลาซ้ำกับการจองตู้อบที่มีอยู่ (' + clash[0].name + ' ' + U.thaiDateShortTime(clash[0].start) + '–' + U.hm(clash[0].end.slice(11)) + ' น.)');
+      var cn = String(d.className || '').trim();
+      if (/^\d{1,2}\s*\/\s*\d{1,2}$/.test(cn)) d.className = 'มัธยมศึกษาปีที่ ' + cn.replace(/\s+/g, '');
       var rec = Object.assign({ id: 'OV-' + (db.oven.length + 1), at: U.nowISO(), status: 'รอพิจารณา', approver: '' }, d);
       db.oven.push(rec);
       return { item: rec };
