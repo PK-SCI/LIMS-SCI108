@@ -99,6 +99,13 @@
 
   function roleLabel(r) { return r === 'admin' ? 'ผู้ดูแลระบบ' : r === 'labboy' ? 'Lab Boy' : 'ครูผู้สอน'; }
 
+  function gradeLabel(v) {
+    var s = String(v || '').trim();
+    if (!s || s.indexOf('มัธยมศึกษา') === 0) return s;
+    var m = s.match(/^(?:ม\.?\s*)?(\d{1,2})\s*\/\s*(\d{1,2})$/);
+    return m ? 'มัธยมศึกษาปีที่ ' + m[1] + '/' + m[2] : s;
+  }
+
   function overlap(a1, a2, b1, b2) { return a1 < b2 && b1 < a2; }
 
   function findInvByName(name, size) {
@@ -181,6 +188,7 @@
     },
     'borrow.create': function (p) {
       var d = p.data || {};
+      d.className = gradeLabel(d.className);
       if (!d.borrower) throw new Error('กรุณากรอกชื่อผู้ขอยืม');
       if (!d.items || !d.items.length) throw new Error('กรุณาเพิ่มรายการอุปกรณ์/สารเคมี');
       d.items.forEach(function (i) {
@@ -229,8 +237,15 @@
       return { item: t };
     },
     'broken.list': function () { return { items: db.broken.slice().reverse() }; },
+    'broken.public': function () {
+      return { items: db.broken.slice().reverse().map(function (b) {
+        return { id: b.id, reporter: b.reporter, className: b.className, phone: b.phone, category: b.category,
+          itemName: b.itemName, size: b.size, unit: b.unit, qty: b.qty, status: b.status, reviewer: b.reviewer, note: b.note || b.report };
+      }) };
+    },
     'broken.create': function (p) {
       var d = p.data || {};
+      d.className = gradeLabel(d.className);
       if (!d.reporter || !d.itemName) throw new Error('กรุณากรอกข้อมูลให้ครบถ้วน');
       var bq = Number(d.qty === undefined || d.qty === '' ? 1 : d.qty);
       if (!(bq > 0)) throw new Error('จำนวนที่แจ้งต้องมากกว่า 0');
@@ -265,8 +280,7 @@
         return o.status !== 'ไม่อนุมัติ' && overlap(d.start, d.end, o.start, o.end);
       });
       if (clash.length) throw new Error('ช่วงเวลาซ้ำกับการจองตู้อบที่มีอยู่ (' + clash[0].name + ' ' + U.thaiDateShortTime(clash[0].start) + '–' + U.hm(clash[0].end.slice(11)) + ' น.)');
-      var cn = String(d.className || '').trim();
-      if (/^\d{1,2}\s*\/\s*\d{1,2}$/.test(cn)) d.className = 'มัธยมศึกษาปีที่ ' + cn.replace(/\s+/g, '');
+      d.className = gradeLabel(d.className);
       var rec = Object.assign({ id: 'OV-' + (db.oven.length + 1), at: U.nowISO(), status: 'รอพิจารณา', approver: '' }, d);
       db.oven.push(rec);
       return { item: rec };
@@ -293,6 +307,7 @@
     },
     'room.create': function (p) {
       var d = p.data || {};
+      d.className = gradeLabel(d.className);
       if (!d.name) throw new Error('กรุณากรอกชื่อผู้ขอ');
       if (!(d.start < d.end)) throw new Error('เวลาสิ้นสุดต้องมากกว่าเวลาเริ่มต้น');
       var dayName = U.DAYS[U.parseISO(d.date).getDay()];
