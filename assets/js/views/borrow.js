@@ -399,7 +399,8 @@
     var canReturn = t.status === 'อนุมัติการยืม';
     return '<tr>' +
       '<td><b class="mono" style="font-size:12.5px">' + U.esc(t.id) + '</b><div class="t-detail">' + U.thaiDateTime(t.borrowedAt) + '</div></td>' +
-      '<td><b>' + U.esc(t.borrower) + '</b><div class="t-detail">' + U.esc(t.className || '—') + ' · ' + U.esc(t.phone || '') + '</div></td>' +
+      '<td><b>' + U.esc(t.borrower) + '</b><div class="t-detail">' + U.esc(t.className || '—') + '</div></td>' +
+      '<td class="nowrap">' + (t.phone ? '<a href="tel:' + U.esc(String(t.phone).replace(/[^\d+]/g, '')) + '">' + U.esc(t.phone) + '</a>' : '<span class="muted">—</span>') + '</td>' +
       '<td>' + U.esc(first) + (n > 1 ? ' <span class="badge badge--info">+' + (n - 1) + '</span>' : '') +
       '<div class="t-detail">' + n + ' รายการ · ' + U.esc(t.category || '-') + '</div></td>' +
       '<td class="nowrap">' + U.thaiDateShort(t.useAt) + '<div class="t-detail">' + U.hm(String(t.useAt || '').slice(11)) + ' น.</div></td>' +
@@ -420,6 +421,7 @@
     return '<tr>' +
       '<td><b class="mono" style="font-size:12.5px">' + U.esc(t.id) + '</b><div class="t-detail">' + U.thaiDateTime(t.borrowedAt) + '</div></td>' +
       '<td><b>' + U.esc(t.borrower) + '</b><div class="t-detail">' + U.esc(t.className || '—') + '</div></td>' +
+      '<td class="nowrap">' + (t.phone ? '<a href="tel:' + U.esc(String(t.phone).replace(/[^\d+]/g, '')) + '">' + U.esc(t.phone) + '</a>' : '<span class="muted">—</span>') + '</td>' +
       '<td>' + U.esc(first) + (n > 1 ? ' <span class="badge badge--info">+' + (n - 1) + '</span>' : '') +
       '<div class="t-detail">' + n + ' รายการ</div></td>' +
       '<td class="nowrap">' + U.thaiDateShort(t.useAt) + '<div class="t-detail">' + U.hm(String(t.useAt || '').slice(11)) + ' น.</div></td>' +
@@ -432,7 +434,7 @@
     if (!state.pubLoaded) return '<div class="card__body"><div class="skel" style="margin-bottom:10px"></div><div class="skel" style="width:85%"></div></div>';
     if (!state.pub.length) return UI.empty('flask', 'ยังไม่มีรายการขอยืมในระบบ', 'รายการที่ทุกคนส่งจะแสดงที่นี่เมื่อมีการใช้งาน');
     return '<div class="tbl-wrap"><table class="tbl"><thead><tr>' +
-      '<th>เลขที่ / วันที่ยืม</th><th>ผู้ขอยืม</th><th>รายการ</th><th>กำหนดใช้</th><th>สถานะ</th><th>การเตรียม</th><th></th>' +
+      '<th>เลขที่ / วันที่ยืม</th><th>ผู้ขอยืม</th><th>เบอร์โทร</th><th>รายการ</th><th>กำหนดใช้</th><th>สถานะ</th><th>การเตรียม</th><th></th>' +
       '</tr></thead><tbody>' + state.pub.map(rowPublic).join('') + '</tbody></table></div>';
   }
 
@@ -453,7 +455,7 @@
     if (!list.length) return UI.empty('flask', 'ยังไม่มีรายการขอยืม', state.q || state.status ? 'ลองปรับตัวกรอง' : 'เริ่มต้นด้วยการสร้างรายการขอยืม',
       '<button class="btn btn--primary" data-new>' + U.icon('plus') + 'ขอยืมอุปกรณ์</button>');
     return '<div class="tbl-wrap"><table class="tbl"><thead><tr>' +
-      '<th>เลขที่ / วันที่ยืม</th><th>ผู้ขอยืม</th><th>รายการ</th><th>กำหนดใช้</th><th>สถานะ</th><th>การเตรียม</th><th></th>' +
+      '<th>เลขที่ / วันที่ยืม</th><th>ผู้ขอยืม</th><th>เบอร์โทร</th><th>รายการ</th><th>กำหนดใช้</th><th>สถานะ</th><th>การเตรียม</th><th></th>' +
       '</tr></thead><tbody>' + list.map(rowHtml).join('') + '</tbody></table></div>';
   }
 
@@ -492,7 +494,7 @@
           App.Mine.section('borrow', 'รายการขอยืมของฉัน') +
           '<div class="card"><div class="card__head"><h2>รายการขอยืมของทุกคน</h2>' +
           '<span class="badge badge--mute">อ่านอย่างเดียว</span><div class="spacer"></div>' +
-          '<span class="small muted">ไม่แสดงเบอร์โทรและรหัสผ่าน</span></div>' +
+          '<span class="small muted">ไม่แสดงรหัสผ่าน</span></div>' +
           '<div id="tr-pub">' + publicTableHtml() + '</div></div>';
       }
       return UI.pageHead('ขอยืมอุปกรณ์และสารเคมี', 'บันทึกคำขอ อนุมัติ เตรียมของ และคืนอุปกรณ์ในที่เดียว',
