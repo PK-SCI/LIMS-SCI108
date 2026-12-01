@@ -159,6 +159,7 @@
   function rowPublic(o) {
     return '<tr>' +
       '<td><b>' + U.esc(o.name) + '</b><div class="t-detail">' + U.esc(o.className || '—') + '</div></td>' +
+      '<td class="nowrap">' + (o.phone ? '<a href="tel:' + U.esc(String(o.phone).replace(/[^\d+]/g, '')) + '">' + U.esc(o.phone) + '</a>' : '<span class="muted">—</span>') + '</td>' +
       '<td class="nowrap">' + U.thaiDateShortTime(o.start) + '<div class="t-detail">ถึง ' + U.thaiDateShortTime(o.end) + '</div></td>' +
       '<td class="nowrap"><b>' + U.durationText(U.diffMinutes(o.start, o.end)) + '</b></td>' +
       '<td class="tnum">' + U.esc(U.dec(o.temp)) + ' °C</td>' +
@@ -171,7 +172,7 @@
   function publicTableHtml() {
     if (!state.pubLoaded) return '<div class="card__body"><div class="skel" style="margin-bottom:10px"></div><div class="skel" style="width:80%"></div></div>';
     if (!state.pub.length) return UI.empty('oven', 'ยังไม่มีคำขอใช้ตู้อบในระบบ', 'รายการที่ทุกคนส่งจะแสดงที่นี่เมื่อมีการใช้งาน');
-    return '<div class="tbl-wrap"><table class="tbl"><thead><tr><th>ผู้ยืม</th><th>ช่วงเวลาการใช้</th><th>รวมเวลาอบ</th><th>อุณหภูมิ</th><th>สถานะ</th><th>ขอเมื่อ</th><th></th></tr></thead><tbody>' +
+    return '<div class="tbl-wrap"><table class="tbl"><thead><tr><th>ผู้ยืม</th><th>เบอร์โทร</th><th>ช่วงเวลาการใช้</th><th>รวมเวลาอบ</th><th>อุณหภูมิ</th><th>สถานะ</th><th>ขอเมื่อ</th><th></th></tr></thead><tbody>' +
       state.pub.map(rowPublic).join('') + '</tbody></table></div>';
   }
 
@@ -217,8 +218,7 @@
           'และเจ้าหน้าที่จะพิจารณาอนุมัติ</div></div>' +
           App.Mine.section('oven', 'คำขอใช้ตู้อบของฉัน') +
           '<div class="card"><div class="card__head"><h2>คำขอใช้ตู้อบของทุกคน</h2>' +
-          '<span class="badge badge--mute">อ่านอย่างเดียว</span><div class="spacer"></div>' +
-          '<span class="small muted">ไม่แสดงเบอร์โทร</span></div>' +
+          '<span class="badge badge--mute">อ่านอย่างเดียว</span></div>' +
           '<div id="ov-pub">' + publicTableHtml() + '</div></div>';
       }
       var todayCount = state.items.filter(function (o) {
