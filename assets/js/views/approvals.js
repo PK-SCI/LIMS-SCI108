@@ -49,7 +49,7 @@
         return '<div>' + U.icon('dot-i', '') + '<b>' + U.sanitizeChem(i.name) + '</b> · ' + U.esc(U.dec(i.size)) + ' ' + U.esc(i.unit) + ' · จำนวน ' + U.num(i.qty) + ' ' + U.esc(i.unitUsed) + '</div>';
       }).join('');
       out += card('borrow', t.borrower + ' (' + (t.className || '—') + ')', t.id + ' · ยื่นเมื่อ ' + U.thaiDateTime(t.borrowedAt),
-        items + phoneRow(t.phone) + '<div>วัตถุประสงค์: ' + U.esc(t.purpose) + '</div><div>ห้อง: ' + U.esc(t.room || '-') + ' · การเตรียม: ' + U.esc(t.prep) + '</div>',
+        items + phoneRow(t.phone) + '<div>วัตถุประสงค์: ' + U.esc(t.purpose) + '</div><div>ห้อง: ' + U.esc(t.room || '-') + '</div>',
         t.status, actions('borrow', t.id, t.status));
     });
 
@@ -175,7 +175,7 @@
   App.viewApprovals = {
     render: function () {
       return UI.pageHead('อนุมัติและติดตาม', 'ศูนย์รวมการอนุมัติการยืม การใช้ตู้อบ การใช้ห้อง และการตรวจสอบการแจ้งชำรุด') +
-        '<div class="banner banner--info">' + U.icon('shield') + '<div>เฉพาะ Admin, Lab Boy และ Teacher เท่านั้นที่อนุมัติได้ — ระบบบันทึกชื่อผู้อนุมัติทุกครั้ง</div></div>' +
+        '<div class="banner banner--info">' + U.icon('shield') + '<div>เฉพาะ Admin เท่านั้นที่อนุมัติได้ — ระบบบันทึกชื่อผู้อนุมัติทุกครั้ง</div></div>' +
         '<div class="card"><div class="card__head"><div id="ap-tabs">' + tabs() + '</div><div class="spacer"></div><div id="ap-sum">' + summary() + '</div></div>' +
         '<div class="card__body" id="ap-body"><div class="skel" style="margin-bottom:10px"></div><div class="skel" style="width:70%"></div></div></div>';
     },
