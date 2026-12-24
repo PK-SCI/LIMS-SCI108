@@ -89,7 +89,6 @@
     return {
       users: [
         { username: 'admin', password: '1234', role: 'admin', name: 'นายชิษณุชา แก้วภักดี' },
-        { username: 'labboy', password: '1234', role: 'labboy', name: 'นายภาคิน วงศ์ษา' },
         { username: 'teacher', password: '1234', role: 'teacher', name: 'นางสาวกานต์พิชชา เต่าโคกสูง' }
       ],
       meta: meta, inv: inv, tr: tr, oven: oven, room: room, broken: broken, counter: 3,
