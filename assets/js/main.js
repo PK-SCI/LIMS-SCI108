@@ -84,7 +84,7 @@
       (demo ? '<div class="banner banner--info">' + U.icon('info') + '<div><b>โหมดสาธิต</b> — ข้อมูลตัวอย่างในเบราว์เซอร์<br>ยังไม่เชื่อมต่อฐานข้อมูล Google Sheets</div></div>' : '') +
       '<div id="login-err"></div>' +
       '<div class="role-picker" role="group" aria-label="เลือกตำแหน่ง">' +
-      [['admin', 'ผู้ดูแลระบบ', 'shield'], ['labboy', 'Lab Boy', 'lab'], ['teacher', 'ครูผู้สอน', 'user']].map(function (r) {
+      [['admin', 'ผู้ดูแลระบบ', 'shield'], ['teacher', 'ครูผู้สอน', 'user']].map(function (r) {
         return '<button type="button" class="role-btn" data-role="' + r[0] + '" aria-pressed="' + (r[0] === role ? 'true' : 'false') + '">' +
           U.icon(r[2]) + '<span>' + r[1] + '</span></button>';
       }).join('') + '</div>' +
@@ -100,7 +100,7 @@
       '</form>' +
 
       '<p class="note" style="margin-top:18px;text-align:center">' +
-      (demo ? 'บัญชีสาธิต: <b>admin / labboy / teacher</b> รหัสผ่าน <b>1234</b>' : 'ต้องเข้าสู่ระบบก่อนใช้งานทุกบริการ · หากไม่สามารถเข้าใช้ได้ โปรดติดต่อผู้ดูแลระบบ SCI108') + '</p>' +
+      (demo ? 'บัญชีสาธิต: <b>admin / teacher</b> รหัสผ่าน <b>1234</b>' : 'ต้องเข้าสู่ระบบก่อนใช้งานทุกบริการ · หากไม่สามารถเข้าใช้ได้ โปรดติดต่อผู้ดูแลระบบ SCI108') + '</p>' +
       '</div></section></div>';
 
     return html;
