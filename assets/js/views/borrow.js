@@ -91,10 +91,6 @@
           '<div class="field"><label class="lbl" for="tr-purpose">วัตถุประสงค์การใช้ <span class="req">*</span></label>' +
           '<textarea id="tr-purpose" name="purpose" rows="3" placeholder="ระบุการทดลอง/กิจกรรมที่จะใช้ เช่น ไทเทรตกรด-เบส เรื่อง…" required></textarea></div>' +
           '<div class="form-grid">' +
-          '<div class="field"><label class="lbl">การเตรียม</label><div class="radio-cards">' +
-          '<label class="radio-card"><input type="radio" name="prep" value="เตรียมเอง" checked /> เตรียมเอง</label>' +
-          '<label class="radio-card"><input type="radio" name="prep" value="ให้ Lab boy เตรียม" /> ให้ Lab boy เตรียม</label>' +
-          '</div><div class="hint">หากเลือกให้ Lab boy เตรียม ระบบจะส่งงานให้ Lab Boy จัดเตรียม</div></div>' +
           '<div class="field"><label class="lbl" for="tr-pass">รหัสผ่านสำหรับคืนอุปกรณ์ <span class="req">*</span></label>' +
           '<div class="row"><input id="tr-pass" name="passcode" value="' + U.genPass(6) + '" maxlength="10" inputmode="numeric" style="letter-spacing:.18em;font-weight:600" />' +
           '<button type="button" class="btn" id="tr-gen">' + U.icon('refresh') + 'สุ่มใหม่</button></div>' +
@@ -197,7 +193,7 @@
               category: (items[0] && items[0].category) || '',
               room: root.querySelector('#tr-room').value,
               purpose: root.querySelector('#tr-purpose').value.trim(),
-              prep: (root.querySelector('[name=prep]:checked') || {}).value || 'เตรียมเอง',
+              prep: 'เตรียมเอง',
               passcode: root.querySelector('#tr-pass').value.trim(),
               items: items
             };
@@ -325,42 +321,6 @@
     }
   }
 
-  /* ---------- labboy prep ---------- */
-  function openPrep(t) {
-    U.modal({
-      title: 'อัปเดตสถานะการเตรียม',
-      sub: t.id + (t.borrower ? ' · ' + t.borrower : ''),
-      body: '<form id="prep-form">' +
-        '<div class="field"><label class="lbl" for="pp-status">สถานะการเตรียม</label>' +
-        '<select id="pp-status" name="prepStatus">' +
-        ['ทราบแล้ว', 'กำลังจัดเตรียม', 'เตรียมเสร็จสิ้น'].map(function (s) {
-          return '<option' + (t.prepStatus === s ? ' selected' : '') + '>' + s + '</option>';
-        }).join('') + '</select></div>' +
-        '<div class="field"><label class="lbl" for="pp-note">หมายเหตุ</label>' +
-        '<textarea id="pp-note" name="note" rows="3" placeholder="เช่น จัดวางที่โต๊ะ 3 เรียบร้อย / ขาดสาร X">' + U.esc(t.prepNote || '') + '</textarea></div>' +
-        '<div class="banner banner--info">' + U.icon('user') + '<div>ผู้เตรียมจะถูกบันทึกเป็นชื่อของคุณ (' + U.esc(App.user.name) + ') เมื่อบันทึกครั้งแรก</div></div>' +
-        '</form>',
-      foot: '<button class="btn" data-close>ยกเลิก</button><button class="btn btn--primary" data-save>บันทึก</button>',
-      onMount: function (root, close) {
-        root.querySelector('[data-save]').addEventListener('click', function () {
-          var btn = this;
-          U.withBusy(btn, function () {
-            return App.call('borrow.update', {
-              id: t.id,
-              patch: {
-                prepStatus: root.querySelector('[name=prepStatus]').value,
-                prepNote: root.querySelector('[name=note]').value.trim(),
-                labboy: t.labboy || App.user.name
-              }
-            }).then(function () {
-              close(); U.toast('อัปเดตสถานะการเตรียมแล้ว', 'ok'); borrow.load(true);
-            });
-          }).catch(function (e) { App.fail(e); });
-        });
-      }
-    });
-  }
-
   /* ---------- approve ---------- */
   function approve(t, status) {
     U.confirm({
@@ -395,7 +355,6 @@
     var n = (t.items || []).length;
     var first = n ? U.chemText(t.items[0].name) : '-';
     var canApprove = App.can('approve') && t.status === 'รออนุมัติ';
-    var canPrep = !!App.user && App.user.role === 'labboy' && t.prep === 'ให้ Lab boy เตรียม';
     var canReturn = t.status === 'อนุมัติการยืม';
     return '<tr>' +
       '<td><b class="mono" style="font-size:12.5px">' + U.esc(t.id) + '</b><div class="t-detail">' + U.thaiDateTime(t.borrowedAt) + '</div></td>' +
@@ -405,12 +364,10 @@
       '<div class="t-detail">' + n + ' รายการ · ' + U.esc(t.category || '-') + '</div></td>' +
       '<td class="nowrap">' + U.thaiDateShort(t.useAt) + '<div class="t-detail">' + U.hm(String(t.useAt || '').slice(11)) + ' น.</div></td>' +
       '<td>' + UI.badge(t.status) + '</td>' +
-      '<td>' + (t.prep === 'ให้ Lab boy เตรียม' ? (t.prepStatus ? UI.badge(t.prepStatus) : '<span class="badge badge--mute">รอ Lab Boy</span>') : '<span class="small muted">เตรียมเอง</span>') + '</td>' +
       '<td style="min-width:190px">' + UI.det('รายละเอียด', UI.detailBlock(t)) +
       '<div class="row" style="gap:6px;margin-top:8px;flex-wrap:wrap">' +
       (canApprove ? '<button class="btn btn--sm btn--ok" data-approve="' + U.esc(t.id) + '">' + U.icon('check') + 'อนุมัติ</button>' +
         '<button class="btn btn--sm btn--danger" data-reject="' + U.esc(t.id) + '">ไม่อนุมัติ</button>' : '') +
-      (canPrep ? '<button class="btn btn--sm" data-prep="' + U.esc(t.id) + '">' + U.icon('flask') + 'การเตรียม</button>' : '') +
       (canReturn ? '<button class="btn btn--sm" data-return="' + U.esc(t.id) + '">' + U.icon('camera') + 'คืนอุปกรณ์</button>' : '') +
       '</div></td></tr>';
   }
@@ -426,7 +383,6 @@
       '<div class="t-detail">' + n + ' รายการ</div></td>' +
       '<td class="nowrap">' + U.thaiDateShort(t.useAt) + '<div class="t-detail">' + U.hm(String(t.useAt || '').slice(11)) + ' น.</div></td>' +
       '<td>' + UI.badge(t.status) + '</td>' +
-      '<td>' + (t.prep === 'ให้ Lab boy เตรียม' ? (t.prepStatus ? UI.badge(t.prepStatus) : '<span class="badge badge--mute">รอ Lab Boy</span>') : '<span class="small muted">เตรียมเอง</span>') + '</td>' +
       '<td style="min-width:150px">' + UI.det('รายละเอียด', UI.detailBlock(t)) + '</td></tr>';
   }
 
@@ -434,7 +390,7 @@
     if (!state.pubLoaded) return '<div class="card__body"><div class="skel" style="margin-bottom:10px"></div><div class="skel" style="width:85%"></div></div>';
     if (!state.pub.length) return UI.empty('flask', 'ยังไม่มีรายการขอยืมในระบบ', 'รายการที่ทุกคนส่งจะแสดงที่นี่เมื่อมีการใช้งาน');
     return '<div class="tbl-wrap"><table class="tbl"><thead><tr>' +
-      '<th>เลขที่ / วันที่ยืม</th><th>ผู้ขอยืม</th><th>เบอร์โทร</th><th>รายการ</th><th>กำหนดใช้</th><th>สถานะ</th><th>การเตรียม</th><th></th>' +
+      '<th>เลขที่ / วันที่ยืม</th><th>ผู้ขอยืม</th><th>เบอร์โทร</th><th>รายการ</th><th>กำหนดใช้</th><th>สถานะ</th><th></th>' +
       '</tr></thead><tbody>' + state.pub.map(rowPublic).join('') + '</tbody></table></div>';
   }
 
@@ -455,7 +411,7 @@
     if (!list.length) return UI.empty('flask', 'ยังไม่มีรายการขอยืม', state.q || state.status ? 'ลองปรับตัวกรอง' : 'เริ่มต้นด้วยการสร้างรายการขอยืม',
       '<button class="btn btn--primary" data-new>' + U.icon('plus') + 'ขอยืมอุปกรณ์</button>');
     return '<div class="tbl-wrap"><table class="tbl"><thead><tr>' +
-      '<th>เลขที่ / วันที่ยืม</th><th>ผู้ขอยืม</th><th>เบอร์โทร</th><th>รายการ</th><th>กำหนดใช้</th><th>สถานะ</th><th>การเตรียม</th><th></th>' +
+      '<th>เลขที่ / วันที่ยืม</th><th>ผู้ขอยืม</th><th>เบอร์โทร</th><th>รายการ</th><th>กำหนดใช้</th><th>สถานะ</th><th></th>' +
       '</tr></thead><tbody>' + list.map(rowHtml).join('') + '</tbody></table></div>';
   }
 
@@ -497,7 +453,7 @@
           '<span class="small muted">ไม่แสดงรหัสผ่าน</span></div>' +
           '<div id="tr-pub">' + publicTableHtml() + '</div></div>';
       }
-      return UI.pageHead('ขอยืมอุปกรณ์และสารเคมี', 'บันทึกคำขอ อนุมัติ เตรียมของ และคืนอุปกรณ์ในที่เดียว',
+      return UI.pageHead('ขอยืมอุปกรณ์และสารเคมี', 'บันทึกคำขอ อนุมัติ และคืนอุปกรณ์ในที่เดียว',
         '<button class="btn btn--primary" data-new>' + U.icon('plus') + 'สร้างรายการขอยืม</button>') +
         '<div class="card"><div class="card__head">' +
         '<div class="search" style="position:relative;flex:1;max-width:320px">' + U.icon('search') +
@@ -539,8 +495,6 @@
         if (ap) return approve(find(ap.getAttribute('data-approve')), 'อนุมัติการยืม');
         var rj = e.target.closest('[data-reject]');
         if (rj) return approve(find(rj.getAttribute('data-reject')), 'ไม่อนุมัติ');
-        var pr = e.target.closest('[data-prep]');
-        if (pr) return openPrep(find(pr.getAttribute('data-prep')));
         var rt = e.target.closest('[data-return]');
         if (rt) return openReturn(find(rt.getAttribute('data-return')));
       });
