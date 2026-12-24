@@ -16,7 +16,15 @@
     approvals: { title: 'อนุมัติและติดตาม', view: function () { return App.viewApprovals; } }
   };
 
-  var PUBLIC_ROUTES = { inventory: 1, transaction: 1, oven: 1, schedules: 1, broken: 1 };
+  var PUBLIC_ROUTES = {}; // ทุกหน้าต้องเข้าสู่ระบบ
+
+  // สิทธิ์: อนุมัติ และเพิ่ม/แก้ไขทะเบียน เฉพาะ Admin (ครูผู้สอน/Lab Boy ใช้บริการขอยืม ขอใช้ และแจ้งชำรุด)
+  var baseCan = App.can;
+  App.can = function (action) {
+    if (!App.user) return false;
+    if (action === 'approve' || action === 'inventory.write') return App.user.role === 'admin';
+    return baseCan ? baseCan.apply(App, arguments) : false;
+  };
 
   var NAV = [
     { group: 'ภาพรวม', items: [['dashboard', 'แดชบอร์ด', 'grid']] },
@@ -51,7 +59,7 @@
      LOGIN
      ===================================================================== */
   function loginView() {
-    var role = 'admin';
+    var role = 'teacher';
     var demo = App.isDemo();
     var html =
       '<div class="login">' +
@@ -91,20 +99,15 @@
       '<button class="btn btn--primary btn--block btn--lg" type="submit" data-login>' + U.icon('logout') + 'เข้าสู่ระบบ</button>' +
       '</form>' +
 
-      '<div class="login__quick"><div class="login__quick-t">หรือใช้งานบริการเหล่านี้ได้เลย ไม่ต้องเข้าสู่ระบบ</div>' +
-      [['transaction', 'ขอยืมอุปกรณ์/สารเคมี', 'flask'], ['broken', 'แจ้งชำรุด / แตกหัก', 'alert'],
-        ['oven', 'ขอใช้ตู้อบ', 'oven'], ['schedules', 'ขอใช้ห้องเรียน', 'calendar']].map(function (q) {
-          return '<a class="login__quick-a" href="#/' + q[0] + '">' + U.icon(q[2]) + '<span>' + q[1] + '</span></a>';
-        }).join('') + '</div>' +
       '<p class="note" style="margin-top:18px;text-align:center">' +
-      (demo ? 'บัญชีสาธิต: <b>admin / labboy / teacher</b> รหัสผ่าน <b>1234</b>' : 'หากไม่สามารถเข้าใช้ได้ โปรดติดต่อผู้ดูแลระบบ SCI108') + '</p>' +
+      (demo ? 'บัญชีสาธิต: <b>admin / labboy / teacher</b> รหัสผ่าน <b>1234</b>' : 'ต้องเข้าสู่ระบบก่อนใช้งานทุกบริการ · หากไม่สามารถเข้าใช้ได้ โปรดติดต่อผู้ดูแลระบบ SCI108') + '</p>' +
       '</div></section></div>';
 
     return html;
   }
 
   function mountLogin(root) {
-    var role = 'admin';
+    var role = 'teacher';
     var form = root.querySelector('#login-form');
     var err = root.querySelector('#login-err');
 
@@ -148,7 +151,7 @@
      ===================================================================== */
   function navHtml(route) {
     var groups = NAV.map(function (g) {
-      var items = g.items.filter(function (it) { return App.user || PUBLIC_ROUTES[it[0]]; });
+      var items = g.items.filter(function (it) { return App.user && (it[0] !== 'approvals' || App.user.role === 'admin'); });
       return { group: g.group, items: items };
     }).filter(function (g) { return g.items.length; });
     return groups.map(function (g) {
@@ -258,6 +261,7 @@
       return;
     }
 
+    if (route === 'approvals' && App.user.role !== 'admin') route = 'dashboard';
     app.innerHTML = shellHtml(route);
     mountShell(route);
     document.title = ROUTES[route].title + ' · SCI108';
