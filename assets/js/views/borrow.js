@@ -75,8 +75,7 @@
           '<input type="time" id="tr-use-time" name="useTime" value="' + defTime + '" required /></div>' +
           '</div>' +
           '<div class="form-grid">' +
-          UI.nameField({ label: 'ผู้ขอยืม' }) +
-          UI.classField({}) +
+          UI.userNameField('ผู้ขอยืม') +
           '<div class="field"><label class="lbl" for="tr-phone">เบอร์โทรติดต่อ <span class="req">*</span></label>' +
           '<input type="tel" id="tr-phone" name="phone" inputmode="numeric" placeholder="08X-XXX-XXXX" required /></div>' +
           '<div class="field"><label class="lbl" for="tr-room">ห้องที่ใช้ (ถ้ามี)</label>' +
@@ -188,7 +187,6 @@
             var data = {
               useAt: root.querySelector('#tr-use-date').value + 'T' + root.querySelector('#tr-use-time').value,
               borrower: root.querySelector('[name=name]').value.trim(),
-              className: UI.readClass(root),
               phone: root.querySelector('#tr-phone').value.trim(),
               category: (items[0] && items[0].category) || '',
               room: root.querySelector('#tr-room').value,
@@ -358,7 +356,7 @@
     var canReturn = t.status === 'อนุมัติการยืม';
     return '<tr>' +
       '<td><b class="mono" style="font-size:12.5px">' + U.esc(t.id) + '</b><div class="t-detail">' + U.thaiDateTime(t.borrowedAt) + '</div></td>' +
-      '<td><b>' + U.esc(t.borrower) + '</b><div class="t-detail">' + U.esc(t.className || '—') + '</div></td>' +
+      '<td><b>' + U.esc(t.borrower) + '</b></td>' +
       '<td class="nowrap">' + (t.phone ? '<a href="tel:' + U.esc(String(t.phone).replace(/[^\d+]/g, '')) + '">' + U.esc(t.phone) + '</a>' : '<span class="muted">—</span>') + '</td>' +
       '<td>' + U.esc(first) + (n > 1 ? ' <span class="badge badge--info">+' + (n - 1) + '</span>' : '') +
       '<div class="t-detail">' + n + ' รายการ · ' + U.esc(t.category || '-') + '</div></td>' +
@@ -377,7 +375,7 @@
     var first = n ? U.chemText(t.items[0].name) : '-';
     return '<tr>' +
       '<td><b class="mono" style="font-size:12.5px">' + U.esc(t.id) + '</b><div class="t-detail">' + U.thaiDateTime(t.borrowedAt) + '</div></td>' +
-      '<td><b>' + U.esc(t.borrower) + '</b><div class="t-detail">' + U.esc(t.className || '—') + '</div></td>' +
+      '<td><b>' + U.esc(t.borrower) + '</b></td>' +
       '<td class="nowrap">' + (t.phone ? '<a href="tel:' + U.esc(String(t.phone).replace(/[^\d+]/g, '')) + '">' + U.esc(t.phone) + '</a>' : '<span class="muted">—</span>') + '</td>' +
       '<td>' + U.esc(first) + (n > 1 ? ' <span class="badge badge--info">+' + (n - 1) + '</span>' : '') +
       '<div class="t-detail">' + n + ' รายการ</div></td>' +
