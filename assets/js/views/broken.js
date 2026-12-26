@@ -14,7 +14,7 @@
     if (!state.pub.length) return UI.empty('alert', 'ยังไม่มีรายการแจ้งชำรุด', 'รายการที่ทุกคนแจ้งจะแสดงที่นี่');
     return '<div class="tbl-wrap"><table class="tbl"><thead><tr><th>ผู้แจ้ง</th><th>เบอร์โทร</th><th>ประเภท</th><th>รายการ</th><th>สถานะ</th></tr></thead><tbody>' +
       state.pub.map(function (b) {
-        return '<tr><td><b>' + U.esc(b.reporter) + '</b><div class="t-detail">' + U.esc(b.className || '—') + '</div></td>' +
+        return '<tr><td><b>' + U.esc(b.reporter) + '</b></td>' +
           '<td class="nowrap">' + phoneLink(b.phone) + '</td>' +
           '<td><span class="badge badge--info">' + U.esc(b.category || '-') + '</span></td>' +
           '<td><b>' + U.sanitizeChem(b.itemName) + '</b><div class="t-detail">' + U.esc(U.dec(b.size) || '-') + ' ' + U.esc(b.unit || '') + ' · แจ้ง ' + qtyText(b.qty === undefined || b.qty === '' ? 1 : b.qty) + '</div></td>' +
@@ -65,8 +65,7 @@
     state.inv.forEach(function (i) { if (cats.indexOf(i.category) < 0) cats.push(i.category); });
     return '<form id="bk-form" novalidate>' +
       '<div class="form-grid">' +
-      UI.nameField({ label: 'ผู้แจ้ง' }) +
-      UI.classField({}) +
+      UI.userNameField('ผู้แจ้ง') +
       '<div class="field"><label class="lbl" for="bk-phone">เบอร์โทร <span class="req">*</span></label>' +
       '<input type="tel" id="bk-phone" name="phone" inputmode="numeric" placeholder="08X-XXX-XXXX" required /></div>' +
       '</div>' +
@@ -146,7 +145,6 @@
 
             var data = {
               reporter: reporter,
-              className: UI.readClass(root),
               phone: phone,
               category: cat.value,
               itemName: inv.name,
@@ -205,7 +203,7 @@
     var can = App.can('approve') && b.status === 'รอตรวจสอบ';
     return '<tr>' +
       '<td class="nowrap">' + U.thaiDateShortTime(b.at) + '</td>' +
-      '<td><b>' + U.esc(b.reporter) + '</b><div class="t-detail">' + U.esc(b.className || '—') + ' · ' + U.esc(b.phone || '') + '</div></td>' +
+      '<td><b>' + U.esc(b.reporter) + '</b><div class="t-detail">' + U.esc(b.phone || '') + '</div></td>' +
       '<td><span class="badge badge--info">' + U.esc(b.category || '-') + '</span></td>' +
       '<td><b>' + U.sanitizeChem(b.itemName) + '</b><div class="t-detail">' + U.esc(U.dec(b.size) || '-') + ' ' + U.esc(b.unit || '') + ' · ' + U.esc(b.cabinet || '-') + '</div><div class="t-detail">จำนวนที่แจ้ง: <b>' + qtyText(b.qty === undefined || b.qty === '' ? 1 : b.qty) + '</b></div></td>' +
       '<td>' + UI.badge(b.status) + (b.reviewer ? '<div class="t-detail">' + U.esc(b.reviewer) + '</div>' : '') + '</td>' +
