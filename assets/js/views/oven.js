@@ -20,8 +20,7 @@
       wide: true,
       body: '<form id="ov-form" novalidate>' +
         '<div class="form-grid">' +
-        UI.nameField({ label: 'ชื่อผู้ยืม' }) +
-        UI.classField({}) +
+        UI.userNameField('ชื่อผู้ยืม') +
         '<div class="field"><label class="lbl" for="ov-phone">เบอร์โทรติดต่อ <span class="req">*</span></label>' +
         '<input type="tel" id="ov-phone" name="phone" inputmode="numeric" placeholder="08X-XXX-XXXX" required /></div>' +
         '<div class="field"><label class="lbl" for="ov-temp">อุณหภูมิที่อบ (°C) <span class="req">*</span></label>' +
@@ -90,7 +89,6 @@
           var v = val();
           var data = {
             name: root.querySelector('[name=name]').value.trim(),
-            className: UI.readClass(root),
             phone: root.querySelector('#ov-phone').value.trim(),
             start: v.start, end: v.end,
             temp: root.querySelector('#ov-temp').value.trim(),
@@ -141,7 +139,7 @@
   function rowHtml(o) {
     var can = App.can('approve');
     return '<tr>' +
-      '<td><b>' + U.esc(o.name) + '</b><div class="t-detail">' + U.esc(o.className || '—') + '</div></td>' +
+      '<td><b>' + U.esc(o.name) + '</b></td>' +
       '<td class="nowrap">' + (o.phone ? '<a href="tel:' + U.esc(String(o.phone).replace(/[^\d+]/g, '')) + '">' + U.esc(o.phone) + '</a>' : '<span class="muted">—</span>') + '</td>' +
       '<td class="nowrap">' + U.thaiDateShortTime(o.start) + '<div class="t-detail">ถึง ' + U.thaiDateShortTime(o.end) + '</div></td>' +
       '<td class="nowrap"><b>' + U.durationText(U.diffMinutes(o.start, o.end)) + '</b></td>' +
@@ -158,7 +156,7 @@
 
   function rowPublic(o) {
     return '<tr>' +
-      '<td><b>' + U.esc(o.name) + '</b><div class="t-detail">' + U.esc(o.className || '—') + '</div></td>' +
+      '<td><b>' + U.esc(o.name) + '</b></td>' +
       '<td class="nowrap">' + (o.phone ? '<a href="tel:' + U.esc(String(o.phone).replace(/[^\d+]/g, '')) + '">' + U.esc(o.phone) + '</a>' : '<span class="muted">—</span>') + '</td>' +
       '<td class="nowrap">' + U.thaiDateShortTime(o.start) + '<div class="t-detail">ถึง ' + U.thaiDateShortTime(o.end) + '</div></td>' +
       '<td class="nowrap"><b>' + U.durationText(U.diffMinutes(o.start, o.end)) + '</b></td>' +
