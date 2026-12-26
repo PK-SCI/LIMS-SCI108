@@ -26,6 +26,15 @@
     return baseCan ? baseCan.apply(App, arguments) : false;
   };
 
+  // ช่องชื่อ: ใส่ชื่อผู้เข้าสู่ระบบให้อัตโนมัติ (ล็อกไว้) กด "เปลี่ยนชื่อ" เพื่อแก้ไข
+  UI.userNameField = function (label) {
+    var nm = (App.user && App.user.name) || '';
+    return '<div class="field"><label class="lbl" for="f-name">' + U.esc(label) + ' <span class="req">*</span></label>' +
+      '<div class="row" style="gap:8px;flex-wrap:nowrap"><input type="text" id="f-name" name="name" value="' + U.esc(nm) + '" readonly autocomplete="name" style="flex:1;min-width:0" />' +
+      '<button type="button" class="btn btn--sm" onclick="var i=this.parentNode.querySelector(\'input\');i.readOnly=false;i.focus();i.select();this.style.display=\'none\'">เปลี่ยนชื่อ</button></div>' +
+      '<div class="hint">ใช้ชื่อของผู้เข้าสู่ระบบ — กด "เปลี่ยนชื่อ" หากขอแทนผู้อื่น</div></div>';
+  };
+
   var NAV = [
     { group: 'ภาพรวม', items: [['dashboard', 'แดชบอร์ด', 'grid']] },
     { group: 'ทะเบียนและคลัง', items: [['inventory', 'ทะเบียนอุปกรณ์', 'box']] },
