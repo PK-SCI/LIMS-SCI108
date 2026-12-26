@@ -16,8 +16,7 @@
       wide: true,
       body: '<form id="rm-form" novalidate>' +
         '<div class="form-grid">' +
-        UI.nameField({ label: 'ชื่อผู้ขอ' }) +
-        UI.classField({}) +
+        UI.userNameField('ชื่อผู้ขอ') +
         '<div class="field"><label class="lbl" for="rm-phone">เบอร์โทร <span class="req">*</span></label>' +
         '<input type="tel" id="rm-phone" name="phone" inputmode="numeric" placeholder="08X-XXX-XXXX" required /></div>' +
         '</div>' +
@@ -29,7 +28,6 @@
         '<div class="field"><label class="lbl" for="rm-end">เวลาสิ้นสุด <span class="req">*</span></label>' +
         '<input type="time" id="rm-end" name="end" value="17:20" required /></div>' +
         '</div>' +
-        UI.nameField({ label: 'ครูผู้ควบคุม', key: 'teacher', prefix: 'นาย' }) +
         '<div class="field"><label class="lbl" for="rm-purpose">วัตถุประสงค์การใช้งาน <span class="req">*</span></label>' +
         '<textarea id="rm-purpose" name="purpose" rows="3" placeholder="ระบุเหตุผลการใช้งาน เช่น ทำแล็บเพิ่มเติม ซ้อมโครงงาน…" required></textarea></div>' +
         '<div class="field"><label class="lbl">เอกสารบันทึกข้อความ (ถ้ามี)</label>' +
@@ -119,19 +117,16 @@
           var btn = this;
           var data = {
             name: root.querySelector('[name=name]').value.trim(),
-            className: UI.readClass(root),
             phone: root.querySelector('#rm-phone').value.trim(),
             date: dateEl.value,
             start: startEl.value,
             end: endEl.value,
-            teacher: root.querySelector('[name=teacher]').value.trim(),
             purpose: root.querySelector('#rm-purpose').value.trim()
           };
           if (!data.name) return U.toast('กรุณากรอกชื่อผู้ขอ', 'warn');
           if (!U.phoneOK(data.phone)) return U.toast('เบอร์โทรต้องอยู่ในรูปแบบ 0XX-XXX-XXXX', 'warn');
           if (!data.date) return U.toast('กรุณาเลือกวันที่ขอใช้', 'warn');
           if (!(data.start < data.end)) return U.toast('เวลาสิ้นสุดต้องมากกว่าเวลาเริ่มต้น', 'warn');
-          if (!data.teacher) return U.toast('กรุณากรอกชื่อครูผู้ควบคุม', 'warn');
           if (!data.purpose) return U.toast('กรุณากรอกวัตถุประสงค์', 'warn');
 
           U.withBusy(btn, function () {
@@ -142,7 +137,7 @@
                 App.Mine.add({
                   type: 'room', id: (res && res.id) || '', phone: data.phone, passcode: '',
                   when: U.thaiDate(data.date) + ' · ' + data.start + '–' + data.end + ' น.',
-                  summary: U.chemText(data.purpose || '') + (data.teacher ? ' · ครู ' + U.chemText(data.teacher) : ''),
+                  summary: U.chemText(data.purpose || ''),
                   status: 'รอพิจารณา'
                 });
               }
@@ -174,11 +169,10 @@
   function rowHtml(r) {
     var can = App.can('approve');
     return '<tr>' +
-      '<td><b>' + U.esc(r.name) + '</b><div class="t-detail">' + U.esc(r.className || '—') + '</div></td>' +
+      '<td><b>' + U.esc(r.name) + '</b></td>' +
       '<td class="nowrap">' + (r.phone ? '<a href="tel:' + U.esc(String(r.phone).replace(/[^\d+]/g, '')) + '">' + U.esc(r.phone) + '</a>' : '<span class="muted">—</span>') + '</td>' +
       '<td class="nowrap">' + U.thaiDate(r.date) + '<div class="t-detail">' + U.thaiDay(r.date) + '</div></td>' +
       '<td class="nowrap"><b>' + U.esc(r.start) + '–' + U.esc(r.end) + '</b><div class="t-detail">' + U.durationText(U.diffMinutes(r.date + 'T' + r.start, r.date + 'T' + r.end)) + '</div></td>' +
-      '<td>' + U.esc(r.teacher || '-') + '</td>' +
       '<td>' + UI.badge(r.status) + (r.approver ? '<div class="t-detail">' + U.esc(r.approver) + '</div>' : '') + '</td>' +
       '<td style="min-width:170px">' + UI.det('รายละเอียด', '<div class="det__body">' +
         '<div class="kv"><span>วัตถุประสงค์</span><span>' + U.esc(r.purpose || '-') + '</span></div>' +
@@ -192,11 +186,10 @@
 
   function rowPublic(r) {
     return '<tr>' +
-      '<td><b>' + U.esc(r.name) + '</b><div class="t-detail">' + U.esc(r.className || '—') + '</div></td>' +
+      '<td><b>' + U.esc(r.name) + '</b></td>' +
       '<td class="nowrap">' + (r.phone ? '<a href="tel:' + U.esc(String(r.phone).replace(/[^\d+]/g, '')) + '">' + U.esc(r.phone) + '</a>' : '<span class="muted">—</span>') + '</td>' +
       '<td class="nowrap">' + U.thaiDate(r.date) + '<div class="t-detail">' + U.thaiDay(r.date) + '</div></td>' +
       '<td class="nowrap"><b>' + U.esc(r.start) + '–' + U.esc(r.end) + '</b></td>' +
-      '<td>' + U.esc(r.teacher || '-') + '</td>' +
       '<td>' + UI.badge(r.status) + (r.approver ? '<div class="t-detail">' + U.esc(r.approver) + '</div>' : '') + '</td>' +
       '<td style="min-width:150px">' + UI.det('รายละเอียด', '<div class="det__body">' +
         '<div class="kv"><span>วัตถุประสงค์</span><span>' + U.esc(r.purpose || '-') + '</span></div>' +
@@ -206,7 +199,7 @@
   function publicTableHtml() {
     if (!state.pubLoaded) return '<div class="card__body"><div class="skel" style="margin-bottom:10px"></div><div class="skel" style="width:80%"></div></div>';
     if (!state.pub.length) return UI.empty('calendar', 'ยังไม่มีคำขอใช้ห้องในระบบ', 'รายการที่ทุกคนส่งจะแสดงที่นี่เมื่อมีการใช้งาน');
-    return '<div class="tbl-wrap"><table class="tbl"><thead><tr><th>ผู้ขอ</th><th>เบอร์โทร</th><th>วันที่ขอใช้</th><th>เวลา</th><th>ครูผู้ควบคุม</th><th>สถานะ</th><th></th></tr></thead><tbody>' +
+    return '<div class="tbl-wrap"><table class="tbl"><thead><tr><th>ผู้ขอ</th><th>เบอร์โทร</th><th>วันที่ขอใช้</th><th>เวลา</th><th>สถานะ</th><th></th></tr></thead><tbody>' +
       state.pub.map(rowPublic).join('') + '</tbody></table></div>';
   }
 
@@ -226,7 +219,7 @@
     if (!state.loaded) return '<div class="card__body"><div class="skel" style="margin-bottom:10px"></div><div class="skel" style="width:80%"></div></div>';
     if (!list.length) return UI.empty('calendar', 'ยังไม่มีคำขอใช้ห้อง', 'จองห้องนอกตารางเรียนได้ที่นี่ ระบบจะตรวจการทับซ้อนให้',
       '<button class="btn btn--primary" data-new>' + U.icon('plus') + 'ขอใช้ห้องเรียน</button>');
-    return '<div class="tbl-wrap"><table class="tbl"><thead><tr><th>ผู้ขอ</th><th>เบอร์โทร</th><th>วันที่ขอใช้</th><th>เวลา</th><th>ครูผู้ควบคุม</th><th>สถานะ</th><th></th></tr></thead><tbody>' +
+    return '<div class="tbl-wrap"><table class="tbl"><thead><tr><th>ผู้ขอ</th><th>เบอร์โทร</th><th>วันที่ขอใช้</th><th>เวลา</th><th>สถานะ</th><th></th></tr></thead><tbody>' +
       list.map(rowHtml).join('') + '</tbody></table></div>';
   }
 
